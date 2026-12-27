@@ -543,7 +543,7 @@ That is about 83 requests/s on average, with a much higher first-minute spike.
 |---|---|
 | S3 and EventBridge | Absorb this easily (thousands of PUTs/s per prefix; EventBridge scales). |
 | **Step Functions StartExecution** | Standard default (soft) quota: bucket 1,300 / refill 300/s in us-east-1, us-west-2 and eu-west-1; **800 / 150/s in other regions such as eu-central-1**. A spike above that throttles. EventBridge retries, but with our policy (5 retries / 1 h) some events would end in the DLQ. |
-| **Step Functions state transitions** | about 25 transitions × 83/s ≈ 2,100/s. The Standard default is **5,000/s** in the three large regions but only **800/s elsewhere**, so in eu-central-1 executions would be throttled (`ExecutionThrottled`) and slow down. |
+| **Step Functions state transitions** | 24 transitions (measured, §10.2) × 83/s ≈ 2,000/s. The Standard default is **5,000/s** in the three large regions but only **800/s elsewhere**, so in eu-central-1 executions would be throttled (`ExecutionThrottled`) and slow down. |
 | Lambda | About 10 invocations per request, with several running concurrently. Around 83/s × ~3 s × ~3 parallel ≈ 750 concurrent executions, close to the default account limit of 1,000. Throttles are retried, but they add latency and can cascade. |
 | DynamoDB | Popular sections and TERM items become hot; `TransactionConflict` retries rise. Capacity per section is small, so most of the load is quick rejections. |
 | Notification / downstream | A real email provider would rate-limit. |
@@ -626,7 +626,7 @@ The only thing that costs money when nobody uses the system is the **scheduled r
 
 - An **AWS Budget** with an e-mail alert at $5 (set up once in *Billing → Budgets*).
 - After the demo: `sam deploy --parameter-overrides ReportScheduleState=DISABLED`, or delete everything with `.\scripts\cleanup.ps1 -Stack course-reg` (Windows) / `./scripts/cleanup.sh course-reg` (buckets emptied, stack deleted, log groups deleted).
-- A new AWS account on the Free plan receives credits that cover all scenarios above many times over.
+- Scenario A stays inside the always-free amounts (Lambda, DynamoDB, the first 4,000 Step Functions transitions per month), so the demo itself costs nothing; see §10.6.
 
 ### 10.6 Actual cost
 
@@ -673,5 +673,6 @@ The only thing that costs money when nobody uses the system is the **scheduled r
 └── docs/
     ├── architecture.svg / .png      # architecture diagram
     ├── test-results-local.md        # actual results, local run
-    └── test-results-aws.md          # actual results, AWS run (generated)
+    ├── test-results-aws.md          # actual results, AWS run (generated)
+    └── screenshots/                 # AWS console screenshots (see §8)
 ```
