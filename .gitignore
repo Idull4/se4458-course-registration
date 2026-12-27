@@ -10,3 +10,4 @@ __pycache__/
 .aws/
 credentials
 .idea/
+docs/demo-script.md
