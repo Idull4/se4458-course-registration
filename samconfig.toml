@@ -1,0 +1,17 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "course-reg"
+region = "eu-central-1"
+
+[default.build.parameters]
+cached = true
+
+[default.deploy.parameters]
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+region = "eu-central-1"
+parameter_overrides = "ActiveSemester=\"2026-FALL\" ReportScheduleExpression=\"rate(5 minutes)\" ReportScheduleState=\"ENABLED\" LogRetentionDays=\"14\" AllowFailureSimulation=\"true\""
+s3_prefix = "course-reg"
+image_repositories = []

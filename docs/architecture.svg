@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1070" width="1500" height="1070" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#C7254E"/>
+    </marker>
+    <style>
+      .t{font-size:13px;fill:#222}
+      .s{font-size:11px;fill:#555}
+      .h{font-size:15px;font-weight:bold;fill:#222}
+      .w{font-size:12px;fill:#fff;font-weight:bold}
+      .ln{stroke:#444;stroke-width:1.6;fill:none;marker-end:url(#a)}
+      .lnp{stroke:#444;stroke-width:1.6;fill:none}
+      .err{stroke:#C7254E;stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#ar)}
+      .lam{fill:#FFF3E6;stroke:#ED7100;stroke-width:1.5}
+      .cho{fill:#F4F0FA;stroke:#7B4FBF;stroke-width:1.5}
+      .end{fill:#EAF6EA;stroke:#3F8624;stroke-width:1.5}
+      .fail{fill:#FDECEF;stroke:#C7254E;stroke-width:1.5}
+      .ddbi{fill:#EEF1FC;stroke:#2E27AD;stroke-width:1.5}
+    </style>
+  </defs>
+
+  <text x="40" y="32" font-size="20" font-weight="bold" fill="#222">Serverless Course Registration - Architecture</text>
+  <text x="560" y="32" class="s">SE 4458 Assignment 3 · AWS SAM stack · all data fictional</text>
+
+  <!-- ===================== Ingress ===================== -->
+  <rect x="40" y="58" width="150" height="64" rx="8" fill="#fff" stroke="#888"/>
+  <text x="115" y="84" text-anchor="middle" class="t">Student / Registrar</text>
+  <text x="115" y="102" text-anchor="middle" class="s">uploads REG-xxxx.json</text>
+
+  <rect x="240" y="50" width="210" height="80" rx="8" fill="#3F8624"/>
+  <text x="345" y="78" text-anchor="middle" class="w">Amazon S3 - Incoming bucket</text>
+  <text x="345" y="97" text-anchor="middle" font-size="11" fill="#fff">incoming/*.json</text>
+  <text x="345" y="113" text-anchor="middle" font-size="11" fill="#fff">EventBridge notifications ON</text>
+
+  <rect x="510" y="50" width="250" height="80" rx="8" fill="#E7157B"/>
+  <text x="635" y="76" text-anchor="middle" class="w">Amazon EventBridge rule</text>
+  <text x="635" y="95" text-anchor="middle" font-size="11" fill="#fff">source aws.s3 · "Object Created"</text>
+  <text x="635" y="111" text-anchor="middle" font-size="11" fill="#fff">bucket = incoming · key = incoming/*.json</text>
+
+  <rect x="820" y="60" width="190" height="60" rx="8" fill="#fff" stroke="#C7254E" stroke-dasharray="5 4"/>
+  <text x="915" y="85" text-anchor="middle" class="t">Amazon SQS DLQ</text>
+  <text x="915" y="102" text-anchor="middle" class="s">events that could not start</text>
+
+  <path class="ln" d="M190,90 H238"/>
+  <path class="ln" d="M450,90 H508"/>
+  <text x="479" y="82" text-anchor="middle" class="s">event</text>
+  <path class="err" d="M760,90 H818"/>
+  <path class="ln" d="M635,130 V176"/>
+  <text x="645" y="158" class="s">StartExecution</text>
+
+  <!-- ===================== Registration workflow ===================== -->
+  <rect x="40" y="180" width="910" height="650" rx="12" fill="#FBF7FB" stroke="#CD2264" stroke-width="2"/>
+  <text x="58" y="204" class="h">AWS Step Functions · CourseRegistrationWorkflow (STANDARD)</text>
+  <text x="58" y="222" class="s">Lambda tasks retry TransientError / Lambda service errors (backoff 2s ×2, jitter) · Catch → HandleFailure</text>
+
+  <!-- Validate -->
+  <rect class="lam" x="70" y="238" width="260" height="40" rx="6"/>
+  <text x="200" y="256" text-anchor="middle" class="t">λ ValidateRequest</text>
+  <text x="200" y="271" text-anchor="middle" class="s">read S3 · validate · claim registrationId</text>
+  <path class="ln" d="M200,278 V294"/>
+
+  <!-- Duplicate choice -->
+  <rect class="cho" x="90" y="296" width="220" height="30" rx="15"/>
+  <text x="200" y="316" text-anchor="middle" class="t">Choice: duplicate?</text>
+  <path class="ln" d="M310,311 H378"/>
+  <text x="344" y="305" text-anchor="middle" class="s">yes</text>
+  <rect x="380" y="294" width="200" height="34" rx="6" fill="#EEF1FC" stroke="#2E27AD"/>
+  <text x="480" y="315" text-anchor="middle" class="t">RecordDuplicateAttempt</text>
+  <path class="ln" d="M580,311 H616"/>
+  <rect class="end" x="618" y="296" width="140" height="30" rx="15"/>
+  <text x="688" y="316" text-anchor="middle" class="t">DuplicateIgnored</text>
+  <text x="480" y="342" text-anchor="middle" class="s">DynamoDB updateItem (no Lambda)</text>
+  <path class="ln" d="M200,326 V344"/>
+
+  <!-- Valid choice -->
+  <rect class="cho" x="90" y="346" width="220" height="30" rx="15"/>
+  <text x="200" y="366" text-anchor="middle" class="t">Choice: request valid?</text>
+  <path class="ln" d="M200,376 V396"/>
+  <rect class="lam" x="70" y="398" width="260" height="40" rx="6"/>
+  <text x="200" y="416" text-anchor="middle" class="t">λ AcquireStudentLock</text>
+  <text x="200" y="431" text-anchor="middle" class="s">one request per student at a time</text>
+  <path class="ln" d="M200,438 V456"/>
+  <path class="err" d="M330,412 H660 V480 H678"/>
+  <text x="470" y="406" text-anchor="middle" class="s" fill="#C7254E">busy → retry (≈2 min), then catch</text>
+
+  <!-- Parallel -->
+  <rect x="60" y="458" width="560" height="78" rx="8" fill="#fff" stroke="#CD2264" stroke-dasharray="6 3"/>
+  <text x="72" y="474" class="s" font-weight="bold">Parallel: StudentChecks</text>
+  <rect class="lam" x="72" y="482" width="170" height="44" rx="6"/>
+  <text x="157" y="501" text-anchor="middle" class="t">λ CheckStudent</text>
+  <text x="157" y="517" text-anchor="middle" class="t">Eligibility</text>
+  <rect class="lam" x="256" y="482" width="170" height="44" rx="6"/>
+  <text x="341" y="501" text-anchor="middle" class="t">λ CheckTuition</text>
+  <text x="341" y="517" text-anchor="middle" class="t">Payment</text>
+  <rect class="lam" x="440" y="482" width="170" height="44" rx="6"/>
+  <text x="525" y="501" text-anchor="middle" class="t">λ LoadStudent</text>
+  <text x="525" y="517" text-anchor="middle" class="t">Context</text>
+  <path class="ln" d="M200,536 V554"/>
+
+  <!-- Allowed choice -->
+  <rect class="cho" x="70" y="556" width="260" height="30" rx="15"/>
+  <text x="200" y="576" text-anchor="middle" class="t">Choice: eligible AND tuition paid?</text>
+  <path class="ln" d="M200,586 V606"/>
+
+  <!-- Map check -->
+  <rect x="60" y="608" width="280" height="56" rx="8" fill="#fff" stroke="#CD2264" stroke-dasharray="6 3"/>
+  <text x="72" y="623" class="s" font-weight="bold">Map: CheckCourses (≤10 in parallel)</text>
+  <rect class="lam" x="80" y="629" width="240" height="28" rx="6"/>
+  <text x="200" y="648" text-anchor="middle" class="t">λ CheckCourseEligibility</text>
+  <path class="ln" d="M200,664 V680"/>
+
+  <rect class="lam" x="70" y="682" width="260" height="40" rx="6"/>
+  <text x="200" y="700" text-anchor="middle" class="t">λ ResolveConflictsAndCredits</text>
+  <text x="200" y="715" text-anchor="middle" class="s">sequential · request order = priority</text>
+  <path class="ln" d="M200,722 V736"/>
+
+  <rect class="cho" x="90" y="738" width="220" height="28" rx="14"/>
+  <text x="200" y="757" text-anchor="middle" class="t">Choice: anything to enrol?</text>
+  <path class="ln" d="M200,766 V776"/>
+
+  <rect x="60" y="778" width="280" height="46" rx="8" fill="#fff" stroke="#CD2264" stroke-dasharray="6 3"/>
+  <text x="72" y="791" class="s" font-weight="bold">Map: EnrollCourses (1 at a time)</text>
+  <rect class="lam" x="80" y="796" width="240" height="24" rx="6"/>
+  <text x="200" y="813" text-anchor="middle" class="t">λ EnrollCourse (transaction)</text>
+
+  <!-- right column: finalize / notify -->
+  <rect class="lam" x="420" y="620" width="250" height="40" rx="6"/>
+  <text x="545" y="638" text-anchor="middle" class="t">λ FinalizeRegistration</text>
+  <text x="545" y="653" text-anchor="middle" class="s">final status · persist request + items</text>
+  <path class="ln" d="M340,801 H380 V640 H418"/>
+  <path class="ln" d="M310,361 H645 V618"/>
+  <text x="560" y="355" class="s">invalid</text>
+  <path class="lnp" d="M330,571 H645"/>
+  <text x="336" y="565" class="s">no</text>
+  <path class="lnp" d="M310,752 H380"/>
+  <text x="340" y="747" class="s">no</text>
+  <path class="ln" d="M545,660 V690"/>
+
+  <rect class="lam" x="420" y="692" width="250" height="40" rx="6"/>
+  <text x="545" y="710" text-anchor="middle" class="t">λ SendStudentNotification</text>
+  <text x="545" y="725" text-anchor="middle" class="s">simulated (stored + logged)</text>
+  <path class="ln" d="M545,732 V760"/>
+  <rect class="end" x="460" y="762" width="170" height="30" rx="15"/>
+  <text x="545" y="782" text-anchor="middle" class="t">RegistrationProcessed</text>
+
+  <path class="err" d="M670,712 H712"/>
+  <text x="690" y="705" text-anchor="middle" class="s" fill="#C7254E">catch</text>
+  <rect x="714" y="694" width="200" height="36" rx="6" fill="#EEF1FC" stroke="#2E27AD"/>
+  <text x="814" y="710" text-anchor="middle" class="t">MarkNotificationFailed</text>
+  <text x="814" y="724" text-anchor="middle" class="s">DynamoDB updateItem</text>
+  <path class="ln" d="M814,730 V760"/>
+  <rect class="end" x="704" y="762" width="220" height="30" rx="15"/>
+  <text x="814" y="782" text-anchor="middle" class="t">Processed (notification failed)</text>
+  <text x="814" y="812" text-anchor="middle" class="s">enrolments are kept, not repeated</text>
+
+  <!-- failure path -->
+  <rect class="lam" x="680" y="460" width="240" height="40" rx="6"/>
+  <text x="800" y="478" text-anchor="middle" class="t">λ HandleFailure</text>
+  <text x="800" y="493" text-anchor="middle" class="s">(Finalize, mode FAILED) status = FAILED</text>
+  <path class="ln" d="M800,500 V530"/>
+  <rect class="fail" x="710" y="532" width="180" height="30" rx="15"/>
+  <text x="800" y="552" text-anchor="middle" class="t">RegistrationFailed</text>
+  <path class="err" d="M620,497 H678"/>
+  <path class="err" d="M330,258 H800 V458"/>
+  <text x="560" y="252" class="s" fill="#C7254E">Catch (States.ALL) from Validate, Lock, Parallel, Maps, Resolve, Finalize</text>
+
+  <!-- ===================== DynamoDB ===================== -->
+  <rect x="1000" y="180" width="460" height="650" rx="12" fill="#F7F8FE" stroke="#2E27AD" stroke-width="2"/>
+  <text x="1018" y="204" class="h">Amazon DynamoDB (on-demand)</text>
+  <text x="1018" y="222" class="s">generic keys pk / sk · conditional writes &amp; transactions</text>
+
+  <rect class="ddbi" x="1020" y="236" width="420" height="108" rx="6"/>
+  <text x="1032" y="256" class="t" font-weight="bold">Students</text>
+  <text x="1032" y="275" class="s">PROFILE: name, status, tuitionStatus, outstandingBalance, maxCredits</text>
+  <text x="1032" y="293" class="s">TERM#&lt;semester&gt;: registeredCredits (stored counter)</text>
+  <text x="1032" y="311" class="s">LOCK#&lt;semester&gt;: per-student lock (lockedBy, expiresAt, TTL)</text>
+  <text x="1032" y="329" class="s">readers: Eligibility, Tuition, Context · writers: Lock, Enroll, Finalize</text>
+
+  <rect class="ddbi" x="1020" y="354" width="420" height="128" rx="6"/>
+  <text x="1032" y="374" class="t" font-weight="bold">Courses</text>
+  <text x="1032" y="393" class="s">COURSE: name, credits · PREREQ#&lt;courseId&gt;</text>
+  <text x="1032" y="411" class="s">SECTION#&lt;semester&gt;#&lt;id&gt;: capacity, enrolledCount, schedule</text>
+  <text x="1032" y="429" class="s">GSI SectionsBySemester (sparse) → report</text>
+  <text x="1032" y="447" class="s">readers: CheckCourse, Report · writer: EnrollCourse</text>
+
+  <rect class="ddbi" x="1020" y="492" width="420" height="60" rx="6"/>
+  <text x="1032" y="512" class="t" font-weight="bold">AcademicHistory</text>
+  <text x="1032" y="530" class="s">pk studentId · sk courseId: completionStatus (PASSED/FAILED/…), grade</text>
+  <text x="1032" y="545" class="s">reader: LoadStudentContext</text>
+
+  <rect class="ddbi" x="1020" y="562" width="420" height="78" rx="6"/>
+  <text x="1032" y="582" class="t" font-weight="bold">Enrollments</text>
+  <text x="1032" y="600" class="s">pk studentId · sk &lt;semester&gt;#&lt;courseId&gt; → one section per course</text>
+  <text x="1032" y="617" class="s">sectionId, credits, schedule, registrationId</text>
+  <text x="1032" y="633" class="s">reader: LoadStudentContext · writer: EnrollCourse</text>
+
+  <rect class="ddbi" x="1020" y="650" width="420" height="96" rx="6"/>
+  <text x="1032" y="670" class="t" font-weight="bold">Registrations</text>
+  <text x="1032" y="688" class="s">META: status, processedAt, counts, duplicateAttempts, notificationStatus</text>
+  <text x="1032" y="705" class="s">ITEM#nn#course#section: registrationStatus, rejectionReason</text>
+  <text x="1032" y="722" class="s">NOTIFICATION: simulated message · GSI SemesterIndex → report</text>
+  <text x="1032" y="738" class="s">writers: Validate (claim), Finalize, Notify, workflow updateItem</text>
+
+  <rect x="1020" y="754" width="420" height="68" rx="6" fill="#fff" stroke="#2E27AD" stroke-dasharray="4 3"/>
+  <text x="1032" y="770" class="s" font-weight="bold">EnrollCourse = one TransactWriteItems (all or nothing):</text>
+  <text x="1032" y="785" class="s">put enrolment (if absent) + enrolledCount+1 (if &lt; capacity)</text>
+  <text x="1032" y="800" class="s">+ registeredCredits (if ≤ max − credits)</text>
+  <text x="1032" y="815" class="s">+ checks: still ACTIVE/PAID, prerequisites PASSED, lock held</text>
+
+  <path class="ln" d="M950,530 H998" stroke-width="2.2"/>
+  <path class="ln" d="M998,560 H952" stroke-width="2.2"/>
+  <text x="975" y="522" text-anchor="middle" class="s">R/W</text>
+
+  <!-- ===================== Reporting ===================== -->
+  <rect x="40" y="880" width="170" height="80" rx="8" fill="#E7157B"/>
+  <text x="125" y="906" text-anchor="middle" class="w">EventBridge</text>
+  <text x="125" y="922" text-anchor="middle" class="w">Scheduler</text>
+  <text x="125" y="942" text-anchor="middle" font-size="11" fill="#fff">rate(5 minutes) · demo</text>
+  <path class="ln" d="M210,920 H258"/>
+
+  <rect x="260" y="860" width="560" height="140" rx="12" fill="#FBF7FB" stroke="#CD2264" stroke-width="2"/>
+  <text x="276" y="882" class="h">Step Functions · RegistrationReportWorkflow</text>
+  <rect class="cho" x="276" y="900" width="110" height="30" rx="15"/>
+  <text x="331" y="920" text-anchor="middle" class="t">semester?</text>
+  <path class="ln" d="M386,915 H404"/>
+  <rect x="406" y="894" width="200" height="94" rx="8" fill="#fff" stroke="#CD2264" stroke-dasharray="6 3"/>
+  <text x="416" y="910" class="s" font-weight="bold">Parallel: CollectStatistics</text>
+  <rect class="lam" x="418" y="918" width="176" height="28" rx="6"/>
+  <text x="506" y="937" text-anchor="middle" class="s">λ Report: registrations</text>
+  <rect class="lam" x="418" y="952" width="176" height="28" rx="6"/>
+  <text x="506" y="971" text-anchor="middle" class="s">λ Report: sections</text>
+  <path class="ln" d="M606,940 H630"/>
+  <rect class="lam" x="632" y="920" width="170" height="40" rx="6"/>
+  <text x="717" y="938" text-anchor="middle" class="t">λ Report: publish</text>
+  <text x="717" y="953" text-anchor="middle" class="s">JSON summary</text>
+
+  <rect x="880" y="890" width="230" height="80" rx="8" fill="#3F8624"/>
+  <text x="995" y="918" text-anchor="middle" class="w">Amazon S3 - Reports bucket</text>
+  <text x="995" y="937" text-anchor="middle" font-size="11" fill="#fff">reports/&lt;semester&gt;/summary-&lt;ts&gt;.json</text>
+  <text x="995" y="953" text-anchor="middle" font-size="11" fill="#fff">+ latest.json (separate bucket)</text>
+  <path class="ln" d="M802,940 H878"/>
+  <path class="ln" d="M780,860 V846 H1100 V832"/>
+  <text x="830" y="860" class="s">reads DynamoDB (GSI queries)</text>
+
+  <rect x="1160" y="880" width="300" height="100" rx="8" fill="#fff" stroke="#888"/>
+  <text x="1310" y="904" text-anchor="middle" class="t" font-weight="bold">Monitoring</text>
+  <text x="1310" y="924" text-anchor="middle" class="s">Step Functions execution history &amp; graph</text>
+  <text x="1310" y="941" text-anchor="middle" class="s">CloudWatch Logs (workflows + Lambda)</text>
+  <text x="1310" y="958" text-anchor="middle" class="s">AWS X-Ray traces</text>
+
+  <text x="40" y="1035" class="s">Legend:</text>
+  <rect class="lam" x="95" y="1023" width="18" height="14"/><text x="118" y="1035" class="s">Lambda task</text>
+  <rect class="cho" x="200" y="1023" width="18" height="14"/><text x="223" y="1035" class="s">Choice</text>
+  <rect x="285" y="1023" width="18" height="14" fill="#fff" stroke="#CD2264" stroke-dasharray="4 2"/><text x="308" y="1035" class="s">Parallel / Map</text>
+  <rect class="end" x="400" y="1023" width="18" height="14"/><text x="423" y="1035" class="s">Succeed</text>
+  <rect class="fail" x="490" y="1023" width="18" height="14"/><text x="513" y="1035" class="s">Fail</text>
+  <path class="err" d="M560,1030 H600"/><text x="606" y="1035" class="s">error / catch path</text>
+  <text x="740" y="1035" class="s">No path writes to the incoming bucket, so the EventBridge rule cannot trigger itself.</text>
+</svg>

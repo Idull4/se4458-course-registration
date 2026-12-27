@@ -1,0 +1,111 @@
+{
+  "Comment": "Scheduled reporting workflow. Started by EventBridge Scheduler; writes a registration/occupancy summary to S3.",
+  "StartAt": "HasSemester",
+  "States": {
+    "HasSemester": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.semester", "IsPresent": true, "Next": "CollectStatistics" }
+      ],
+      "Default": "UseActiveSemester"
+    },
+
+    "UseActiveSemester": {
+      "Type": "Pass",
+      "Result": "${ActiveSemester}",
+      "ResultPath": "$.semester",
+      "Next": "CollectStatistics"
+    },
+
+    "CollectStatistics": {
+      "Type": "Parallel",
+      "Comment": "Registration outcomes and section occupancy are independent reads, so they run in parallel.",
+      "Branches": [
+        {
+          "StartAt": "CollectRegistrationStats",
+          "States": {
+            "CollectRegistrationStats": {
+              "Type": "Task",
+              "Resource": "${GenerateReportFunctionArn}",
+              "Parameters": { "action": "registrations", "semester.$": "$.semester" },
+              "TimeoutSeconds": 60,
+              "Retry": [
+                {
+                  "ErrorEquals": ["TransientError", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException", "States.Timeout"],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0
+                }
+              ],
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CollectSectionStats",
+          "States": {
+            "CollectSectionStats": {
+              "Type": "Task",
+              "Resource": "${GenerateReportFunctionArn}",
+              "Parameters": { "action": "sections", "semester.$": "$.semester" },
+              "TimeoutSeconds": 60,
+              "Retry": [
+                {
+                  "ErrorEquals": ["TransientError", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException", "States.Timeout"],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0
+                }
+              ],
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultSelector": {
+        "registrations.$": "$[0]",
+        "sections.$": "$[1]"
+      },
+      "ResultPath": "$.stats",
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReportFailed" }
+      ],
+      "Next": "PublishReport"
+    },
+
+    "PublishReport": {
+      "Type": "Task",
+      "Resource": "${GenerateReportFunctionArn}",
+      "Parameters": {
+        "action": "publish",
+        "semester.$": "$.semester",
+        "registrations.$": "$.stats.registrations",
+        "sections.$": "$.stats.sections"
+      },
+      "ResultPath": "$.report",
+      "TimeoutSeconds": 60,
+      "Retry": [
+        {
+          "ErrorEquals": ["TransientError", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException", "States.Timeout"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReportFailed" }
+      ],
+      "Next": "ReportGenerated"
+    },
+
+    "ReportGenerated": {
+      "Type": "Succeed"
+    },
+
+    "ReportFailed": {
+      "Type": "Fail",
+      "ErrorPath": "$.error.Error",
+      "CausePath": "$.error.Cause"
+    }
+  }
+}

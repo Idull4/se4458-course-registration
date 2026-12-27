@@ -1,0 +1,26 @@
+{
+  "_comment": "Mirror of the EventBridge rule deployed by template.yaml (RegistrationStateMachine > Events > RegistrationFileUploaded). <stack>, <account>, <region> are filled in at deploy time.",
+  "Name": "<stack>-registration-file-uploaded",
+  "EventBusName": "default",
+  "State": "ENABLED",
+  "EventPattern": {
+    "source": ["aws.s3"],
+    "detail-type": ["Object Created"],
+    "detail": {
+      "bucket": { "name": ["<stack>-incoming-<account>-<region>"] },
+      "object": { "key": [{ "wildcard": "incoming/*.json" }] }
+    }
+  },
+  "Targets": [
+    {
+      "Id": "CourseRegistrationWorkflow",
+      "Arn": "arn:aws:states:<region>:<account>:stateMachine:<stack>-CourseRegistrationWorkflow",
+      "RoleArn": "<role created by SAM with states:StartExecution on the state machine>",
+      "RetryPolicy": { "MaximumRetryAttempts": 5, "MaximumEventAgeInSeconds": 3600 },
+      "DeadLetterConfig": { "Arn": "arn:aws:sqs:<region>:<account>:<stack>-registration-events-dlq" }
+    }
+  ],
+  "S3BucketSetting": {
+    "_comment": "The incoming bucket has EventBridge notifications turned on (NotificationConfiguration.EventBridgeConfiguration.EventBridgeEnabled = true)."
+  }
+}

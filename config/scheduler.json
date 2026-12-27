@@ -1,0 +1,16 @@
+{
+  "_comment": "Mirror of the EventBridge Scheduler schedule deployed by template.yaml (ReportingStateMachine > Events > ReportSchedule).",
+  "Name": "<stack>-registration-report",
+  "GroupName": "default",
+  "State": "ENABLED",
+  "ScheduleExpression": "rate(5 minutes)",
+  "ScheduleExpressionTimezone": "Europe/Istanbul",
+  "FlexibleTimeWindow": { "Mode": "OFF" },
+  "Target": {
+    "Arn": "arn:aws:states:<region>:<account>:stateMachine:<stack>-RegistrationReportWorkflow",
+    "RoleArn": "<role created by SAM with states:StartExecution on the state machine>",
+    "Input": "{\"semester\": \"2026-FALL\"}",
+    "RetryPolicy": { "MaximumRetryAttempts": 2, "MaximumEventAgeInSeconds": 300 }
+  },
+  "_production_note": "For production use rate(1 hour) or e.g. cron(0 * ? * MON-FRI *) during the registration period. Disable after the demo: sam deploy --parameter-overrides ReportScheduleState=DISABLED"
+}

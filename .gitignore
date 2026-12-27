@@ -1,0 +1,12 @@
+.aws-sam/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+*.env
+.DS_Store
+# never commit credentials
+.aws/
+credentials
+.idea/

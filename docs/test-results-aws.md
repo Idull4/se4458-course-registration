@@ -1,0 +1,33 @@
+# Test results on AWS
+
+Stack `course-reg`, run at 2026-12-27T10:53:51+00:00.
+
+| Test | Scenario | Execution | End state | Registration status | Course results / data | Lambda failures (retried) | Result | Execution name |
+|---|---|---|---|---|---|---|---|---|
+| T01 | Valid registration request | SUCCEEDED | RegistrationProcessed | APPROVED | {"SE4458-01": "APPROVED", "SE3355-02": "APPROVED", "SE4402-01": "APPROVED"} | 0 | PASS | f5d63d7b-44e2-24d2-fbf2-bc337e0275c0_a2784077-67a2-be76-826d-f69b975b0c6a |
+| T12 | Successful registration updates enrolment and capacity | - | - | - | {"before": {"SE4458-01": 0, "SE3355-02": 0, "SE4402-01": 0}, "after": {"SE4458-01": 1, "SE3355-02": 1, "SE4402-01": 1}, "STU-101 credits": 10} | 0 | PASS | - |
+| T02a | Inactive (suspended) student | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE3355-02": "STUDENT_NOT_ACTIVE"} | 0 | PASS | 12cda087-8914-45ad-0ce9-e55d01187a15_084ad7f0-6de8-ed45-4f18-f0ecae16d8bb |
+| T02b | Unknown student | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE3355-02": "STUDENT_NOT_FOUND"} | 0 | PASS | ec5f439e-1902-5dff-c4dd-30f8cc832012_c2d2ce8b-48f5-a6f2-f59f-b8fe761c352f |
+| T02c | Invalid registration information | SUCCEEDED | RegistrationProcessed | REJECTED | {} | 0 | PASS | a7c8f8e1-4908-fdde-4873-e75f55efa363_fb965ad1-6cb8-9bab-8aa9-ed341da73305 |
+| T02d | Malformed JSON file (id derived from file name + content hash) | SUCCEEDED | RegistrationProcessed | REJECTED | {} | 0 | PASS | 9f185ce2-cd0c-e0b7-6a06-ff6991f3621e_97a370b0-4d15-c065-8d6e-e3640705aaad |
+| T02e | Semester not open for registration | SUCCEEDED | RegistrationProcessed | REJECTED | {} | 0 | PASS | 9803ee29-d4d8-e5e3-0963-a015130caa47_429f6b96-6825-38df-bf26-9a0ac0ea6c59 |
+| T03 | Outstanding tuition payment | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE4458-01": "OUTSTANDING_TUITION"} | 0 | PASS | 4e4c9e2d-32db-d744-2fff-94ea81401330_fcb713ab-75b4-e19b-863b-c75b9b3dfad3 |
+| T04 | Course prerequisite not satisfied | SUCCEEDED | RegistrationProcessed | PARTIALLY_APPROVED | {"SE4402-01": "PREREQUISITE_NOT_MET", "MATH2001-01": "APPROVED"} | 0 | PASS | 37bb1da2-5260-8afa-43ca-0bf8c54e4255_58362c5c-400a-badc-53d4-5afaa31873f2 |
+| T05 | Course section with no available capacity | SUCCEEDED | RegistrationProcessed | PARTIALLY_APPROVED | {"SE4499-01": "SECTION_FULL", "MATH2001-01": "APPROVED"} | 0 | PASS | 78d83051-358f-3b2d-126f-8fe404460961_151fdbe6-61a4-f200-180f-6263da49e9ea |
+| T06 | Registration containing multiple courses | SUCCEEDED | RegistrationProcessed | PARTIALLY_APPROVED | {"SE4458-01": "APPROVED", "SE3355-02": "APPROVED", "SE4480-01": "PREREQUISITE_NOT_MET", "SE4499-01": "SECTION_FULL", "SE1101-01": "ALREADY_COMPLETED", "SE9999-01": "COURSE_NOT_FOUND"} | 0 | PASS | bb02f3c1-7b50-d94e-e00b-d8a0c6f3b746_7ffc26aa-a6ca-7da1-d857-932a8df4269e |
+| T07a | Timetable conflict inside one request | SUCCEEDED | RegistrationProcessed | PARTIALLY_APPROVED | {"SE4458-01": "APPROVED", "SE3301-01": "TIME_CONFLICT"} | 0 | PASS | 393934b5-ff3c-9be4-e400-27d6f8db27dc_ebf0add6-f788-42dd-e048-e98c420b263f |
+| T07b | Timetable conflict with an existing enrolment (after T01) | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE3301-01": "TIME_CONFLICT"} | 0 | PASS | 0974fb47-0bce-94b1-ef09-debaf2729b4a_27b9e28a-c755-e659-fa0b-c7945655baa1 |
+| T08 | Maximum credit limit exceeded (limit 10) | SUCCEEDED | RegistrationProcessed | PARTIALLY_APPROVED | {"SE4458-01": "APPROVED", "SE3355-02": "APPROVED", "SE4402-01": "APPROVED", "MATH2001-01": "CREDIT_LIMIT_EXCEEDED"} | 0 | PASS | 6e3629cb-6296-9775-f7a7-2862fa81ea5b_b6afd0a3-702d-388e-e995-487dd632e0bf |
+| T09 | Temporary service failure (2 failures, then success) | SUCCEEDED | RegistrationProcessed | APPROVED | {"SE3355-02": "APPROVED"} | 2 | PASS | 39d8b1d3-9fcf-4dc2-3268-921765376189_1d418e16-5733-4d6b-6a03-277a0d7e7c1f |
+| T10 | Permanent service failure | FAILED | RegistrationFailed | FAILED | {"SE3355-02": "PROCESSING_FAILED"} | 1 | PASS | 2519d8ac-eafd-3846-4873-f2f00a5bd23b_483a92dc-0306-ec60-37af-fa40ce0fd842 |
+| T11a | Duplicate request: same registrationId re-uploaded | SUCCEEDED | DuplicateIgnored | APPROVED | {"SE4458-01": "APPROVED", "SE3355-02": "APPROVED", "SE4402-01": "APPROVED"} | 0 | PASS | 97e82439-77a8-6756-36a9-dd62d19c0e48_038a7298-58e4-42b3-04b0-6de8f899493e |
+| T11b | Duplicate request: same courses, new registrationId | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE4458-01": "ALREADY_ENROLLED", "SE3355-02": "ALREADY_ENROLLED", "SE4402-01": "ALREADY_ENROLLED"} | 0 | PASS | be327f72-9841-ffd0-3e5c-01631445b607_f93a2582-3f22-d9c7-5799-ca8bfb7a2fec |
+| N1 | Notification failure after successful registration | SUCCEEDED | RegistrationProcessedNotificationFailed | APPROVED | {"MATH2001-01": "APPROVED"} | 1 | PASS | 36a94301-38f2-190f-5f38-a327b862eb22_e28e3f51-7288-1366-a41b-573bef813f39 |
+| V1 | File saved with a UTF-8 BOM (Windows Notepad) is accepted | SUCCEEDED | RegistrationProcessed | APPROVED | {"SE3355-02": "APPROVED"} | 0 | PASS | 65b0d279-db84-23a7-d632-35013168896a_52759812-6d9b-2d7c-b067-c5f97b79c831 |
+| C1a | Last seat race (uploaded together with C1b) | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE4470-01": "SECTION_FULL"} | 0 | PASS | ca89cfdc-65ed-3e7b-ddb0-fecfd3ec1760_a3cceaf2-8405-fa2b-26b0-7c16c5136a17 |
+| C1b | Last seat race (uploaded together with C1a) | SUCCEEDED | RegistrationProcessed | APPROVED | {"SE4470-01": "APPROVED"} | 0 | PASS | e7626b99-86b6-8e65-c638-bb867faa41ae_198ff25b-fd94-9ffe-e668-b52c4cd30744 |
+| C2a | Same student, clashing course, uploaded together with C2b | SUCCEEDED | RegistrationProcessed | APPROVED | {"SE4458-01": "APPROVED"} | 0 | PASS | dd8a861c-3da9-7f9b-f1c8-b7b7646e42f0_164366f1-7fdd-bb4f-f60b-3f4594e48986 |
+| C2b | Same student, clashing course, uploaded together with C2a | SUCCEEDED | RegistrationProcessed | REJECTED | {"SE3301-01": "TIME_CONFLICT"} | 0 | PASS | b1923a6d-9ec6-4771-4f78-f6969e65113e_73f6700f-7d6d-eddb-d8fc-6d7278ea21cb |
+| race | C1 - last seat: exactly one student gets it | - | - | - | ["SECTION_FULL", "APPROVED"] | 0 | PASS | - |
+| same-student | C2 - one student, two clashing requests at once: one enrolled, one TIME_CONFLICT | - | - | - | ["APPROVED", "TIME_CONFLICT"] | 0 | PASS | - |
+| T13 | Scheduled report generated automatically | SUCCEEDED | ReportGenerated | - | {"totalProcessed": 18, "fullyApproved": 6, "partiallyApproved": 5, "rejected": 7, "failed": 1, "inProgress": 0, "duplicateSubmissionsIgnored": 1, "notificationFailures": 1, "requestLevelRejectionReasons": {"STUDENT_NOT_ACTIVE": 1, "STUDENT_NOT_FOUND": 1, "OUTSTANDING_TUITION": 1}} | 0 | PASS | reports/2026-FALL/registration-summary-20261227T105339Z.json |
